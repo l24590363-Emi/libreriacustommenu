@@ -7,9 +7,4 @@
     android:layout_height="match_parent"
     tools:context=".MainActivity">
 
-    <com.example.custommenu.CustomMenuView
-        android:id="@+id/miMenuPersonalizado"
-        android:layout_width="match_parent"
-        android:layout_height="100dp" />
-
 </androidx.constraintlayout.widget.ConstraintLayout>

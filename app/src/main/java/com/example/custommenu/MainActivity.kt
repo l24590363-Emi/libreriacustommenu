@@ -14,8 +14,5 @@ class MainActivity : AppCompatActivity() {
 
         // 2. AHORA SÍ, ya que la pantalla existe, buscamos tu menú por su ID
         val menu = findViewById<CustomMenuView>(R.id.miMenuPersonalizado)
-
-        // 3. Y finalmente llenamos los valores para tu demostración
-        menu.configurarMenu("Clase de Alondra Chavez", "#FF5733")
     }
 }
