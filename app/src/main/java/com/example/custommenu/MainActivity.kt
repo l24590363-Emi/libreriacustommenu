@@ -16,6 +16,6 @@ class MainActivity : AppCompatActivity() {
         val menu = findViewById<CustomMenuView>(R.id.miMenuPersonalizado)
 
         // 3. Y finalmente llenamos los valores para tu demostración
-        menu.actualizarConfiguracion("Clase de Alondra Chavez", "#FF5733")
+        menu.configurarMenu("Clase de Alondra Chavez", "#FF5733")
     }
 }
