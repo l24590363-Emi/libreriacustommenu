@@ -13,37 +13,49 @@ class CustomMenuView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr) {
 
-    // Lista de opciones que el usuario podrá personalizar
-    private var opciones: List<String> = listOf("Opción 1", "Opción 2", "Opción 3")
-    private var colorFondo = "#FFFFFF".toColorInt()
-    private var colorTexto = "#000000".toColorInt()
+    // 1. EL ESTADO: ¿El menú está abierto o cerrado?
+    private var estaExpandido = false
 
-    // Interface para avisarle a la Activity qué opción se seleccionó
+    // Opciones y configuración
+    private var tituloPrincipal = "Opciones ▼"
+    private var opciones: List<String> = listOf("Opción 1", "Opción 2")
     var alSeleccionarOpcion: ((String) -> Unit)? = null
 
-    private val paintFondo = Paint().apply { isAntiAlias = true; style = Paint.Style.FILL }
-    private val paintTexto = Paint().apply { textSize = 45f; isAntiAlias = true }
+    // Tamaños fijos para hacer la matemática más fácil
+    private val altoCabecera = 150f
+    private val altoOpcion = 120f
+
+    // Pinceles
+    private val paintFondo = Paint().apply { color = "#4A90E2".toColorInt(); style = Paint.Style.FILL; isAntiAlias = true }
+    private val paintFondoOpcion = Paint().apply { color = "#FFFFFF".toColorInt(); style = Paint.Style.FILL }
+    private val paintTextoCabecera = Paint().apply { color = Color.WHITE; textSize = 50f; isAntiAlias = true; textAlign = Paint.Align.CENTER }
+    private val paintTextoOpcion = Paint().apply { color = Color.DKGRAY; textSize = 40f; isAntiAlias = true }
     private val paintLinea = Paint().apply { color = Color.LTGRAY; strokeWidth = 2f }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val altoItem = height / opciones.size.toFloat()
 
-        // 1. Dibujamos el fondo blanco del menú
-        paintFondo.color = colorFondo
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paintFondo)
+        // 2. DIBUJAMOS EL BOTÓN PRINCIPAL (Siempre se dibuja)
+        canvas.drawRoundRect(0f, 0f, width.toFloat(), altoCabecera, 20f, 20f, paintFondo)
 
-        // 2. Dibujamos cada opción
-        opciones.forEachIndexed { index, texto ->
-            val yBase = (index + 1) * altoItem
+        // El texto cambia la flechita si está abierto o cerrado
+        val textoMostrar = if (estaExpandido) "Opciones ▲" else "Opciones ▼"
+        canvas.drawText(textoMostrar, (width / 2).toFloat(), (altoCabecera / 2) + 15f, paintTextoCabecera)
 
-            // Dibujamos el texto centrado en su espacio
-            paintTexto.color = colorTexto
-            canvas.drawText(texto, 40f, yBase - (altoItem / 3), paintTexto)
+        // 3. SI ESTÁ EXPANDIDO, DIBUJAMOS LA LISTA DEBAJO
+        if (estaExpandido) {
+            opciones.forEachIndexed { index, texto ->
+                val yInicio = altoCabecera + (index * altoOpcion)
+                val yFin = yInicio + altoOpcion
 
-            // Dibujamos una línea separadora (excepto en la última)
-            if (index < opciones.size - 1) {
-                canvas.drawLine(0f, yBase, width.toFloat(), yBase, paintLinea)
+                // Fondo blanco de la opción
+                canvas.drawRect(0f, yInicio, width.toFloat(), yFin, paintFondoOpcion)
+
+                // Texto de la opción
+                canvas.drawText(texto, 40f, yInicio + (altoOpcion / 2) + 15f, paintTextoOpcion)
+
+                // Línea divisoria
+                canvas.drawLine(0f, yFin, width.toFloat(), yFin, paintLinea)
             }
         }
     }
@@ -52,20 +64,29 @@ class CustomMenuView @JvmOverloads constructor(
         if (event.action == MotionEvent.ACTION_DOWN) {
             performClick()
 
-            // Lógica matemática para saber qué opción se tocó según la altura
-            val altoItem = height / opciones.size
-            val indiceSeleccionado = (event.y / altoItem).toInt()
+            // ¿Tocó el botón principal de arriba?
+            if (event.y <= altoCabecera) {
+                estaExpandido = !estaExpandido // Si estaba cerrado, se abre. Si estaba abierto, se cierra.
+                invalidate() // Redibujar
+            }
+            // ¿Tocó en la zona de abajo Y el menú está abierto?
+            else if (estaExpandido && event.y > altoCabecera) {
+                // Matemática para saber a qué opción le atinó
+                val posicionEnLista = ((event.y - altoCabecera) / altoOpcion).toInt()
 
-            if (indiceSeleccionado in opciones.indices) {
-                val opcionTocada = opciones[indiceSeleccionado]
+                if (posicionEnLista in opciones.indices) {
+                    val opcionTocada = opciones[posicionEnLista]
 
-                // Usamos un hilo para simular que la opción está "cargando"
-                Thread {
-                    Thread.sleep(500) // Pequeña pausa dramática
-                    post {
-                        alSeleccionarOpcion?.invoke(opcionTocada)
-                    }
-                }.start()
+                    // Usamos nuestro hilo (Chef) para la pausa dramática
+                    Thread {
+                        Thread.sleep(300)
+                        post {
+                            alSeleccionarOpcion?.invoke(opcionTocada)
+                            estaExpandido = false // Cerramos el menú después de elegir
+                            invalidate()
+                        }
+                    }.start()
+                }
             }
             return true
         }
@@ -77,11 +98,8 @@ class CustomMenuView @JvmOverloads constructor(
         return true
     }
 
-    // El método estrella para que sea customizable
-    fun configurarMenu(nuevasOpciones: List<String>, fondoHex: String, textoHex: String) {
+    fun configurarMenu(nuevasOpciones: List<String>) {
         this.opciones = nuevasOpciones
-        this.colorFondo = fondoHex.toColorInt()
-        this.colorTexto = textoHex.toColorInt()
-        invalidate() // Redibujar todo con los nuevos datos
+        invalidate()
     }
 }
